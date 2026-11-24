@@ -38,9 +38,11 @@ class AspirasiResource extends Resource
                 Hidden::make('user_id')
                     ->default(Auth::id()),
                 TextInput::make('judul_aspirasi')
-                    ->required(),
+                    ->required()
+                    ->maxLength(255),
                 Textarea::make('isi_aspirasi')
                     ->required()
+                    ->maxLength(5000)
                     ->columnSpanFull(),
             ]);
     }
