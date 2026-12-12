@@ -81,16 +81,19 @@ class ManageLaporan extends Page implements HasTable
 
                 TextColumn::make('kategoriLaporan.nama_kategori')
                     ->label('Kategori')
+                    ->searchable()
                     ->sortable(),
 
                 TextColumn::make('alamat')
                     ->label('Lokasi')
                     ->limit(35)
+                    ->searchable()
                     ->tooltip(fn(Laporan $record) => $record->alamat),
 
                 TextColumn::make('status_laporan')
                     ->label('Status')
                     ->badge()
+                    ->searchable()
                     ->formatStateUsing(fn(string $state): string => match ($state) {
                         'menunggu' => 'Menunggu Verifikasi',
                         'verifikasi' => 'Terverifikasi',
@@ -106,7 +109,8 @@ class ManageLaporan extends Page implements HasTable
                         'tolak' => 'danger',
                         'selesai' => 'success',
                         default => 'gray',
-                    }),
+                    })
+                    ->sortable(),
 
                 TextColumn::make('created_at')
                     ->label('Tanggal Laporan')
@@ -117,6 +121,7 @@ class ManageLaporan extends Page implements HasTable
             ->filters([
                 SelectFilter::make('status_laporan')
                     ->label('Filter Status')
+                    ->searchable()
                     ->options([
                         'menunggu' => 'Menunggu Verifikasi',
                         'verifikasi' => 'Terverifikasi',
@@ -127,6 +132,7 @@ class ManageLaporan extends Page implements HasTable
 
                 SelectFilter::make('kategori_laporan_id')
                     ->label('Filter Kategori')
+                    ->searchable()
                     ->relationship('kategoriLaporan', 'nama_kategori'),
             ])
 
