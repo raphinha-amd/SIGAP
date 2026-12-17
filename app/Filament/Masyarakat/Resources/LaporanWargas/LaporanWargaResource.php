@@ -88,8 +88,7 @@ class LaporanWargaResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema
-            ->components([
-            ]);
+            ->components([]);
     }
 
     public static function infolist(Schema $schema): Schema
@@ -114,8 +113,8 @@ class LaporanWargaResource extends Resource
                                 ->label('Status')
                                 ->badge()
                                 ->size('lg')
-                                ->formatStateUsing(fn (?string $state): string => self::formatStatus($state))
-                                ->color(fn (?string $state): string => self::statusColor($state)),
+                                ->formatStateUsing(fn(?string $state): string => self::formatStatus($state))
+                                ->color(fn(?string $state): string => self::statusColor($state)),
                             TextEntry::make('kategoriLaporan.nama_kategori')
                                 ->label('Kategori')
                                 ->badge()
@@ -157,7 +156,7 @@ class LaporanWargaResource extends Resource
                         TextEntry::make('fotoLaporanEmpty')
                             ->hiddenLabel()
                             ->state('Belum ada foto pada laporan ini.')
-                            ->visible(fn (Laporan $record): bool => $record->fotoLaporan->isEmpty()),
+                            ->visible(fn(Laporan $record): bool => $record->fotoLaporan->isEmpty()),
                         RepeatableEntry::make('fotoLaporan')
                             ->hiddenLabel()
                             ->schema([
@@ -183,7 +182,7 @@ class LaporanWargaResource extends Resource
                         TextEntry::make('tindakLanjutEmpty')
                             ->hiddenLabel()
                             ->state('Belum ada tindak lanjut.')
-                            ->visible(fn (Laporan $record): bool => $record->tindakLanjut->isEmpty()),
+                            ->visible(fn(Laporan $record): bool => $record->tindakLanjut->isEmpty()),
                         RepeatableEntry::make('tindakLanjut')
                             ->hiddenLabel()
                             ->schema([
@@ -194,13 +193,13 @@ class LaporanWargaResource extends Resource
                                     TextEntry::make('status')
                                         ->label('Status Penanganan')
                                         ->badge()
-                                        ->formatStateUsing(fn (?string $state): string => match ($state) {
+                                        ->formatStateUsing(fn(?string $state): string => match ($state) {
                                             'proses' => 'Sedang Diproses',
                                             'selesai' => 'Selesai',
                                             'batal' => 'Dibatalkan',
                                             default => ucfirst($state ?? '-'),
                                         })
-                                        ->color(fn (?string $state): string => match ($state) {
+                                        ->color(fn(?string $state): string => match ($state) {
                                             'proses' => 'warning',
                                             'selesai' => 'success',
                                             'batal' => 'danger',
@@ -232,7 +231,7 @@ class LaporanWargaResource extends Resource
                                         'lg' => 3,
                                     ])
                                     ->contained(false)
-                                    ->visible(fn (TindakLanjut $record): bool => $record->fotoTindakLanjut->isNotEmpty())
+                                    ->visible(fn(TindakLanjut $record): bool => $record->fotoTindakLanjut->isNotEmpty())
                                     ->columnSpanFull(),
                             ])
                             ->contained(true)
@@ -262,13 +261,13 @@ class LaporanWargaResource extends Resource
                 ])->schema([
                     ImageColumn::make('cover_photo')
                         ->label('')
-                        ->getStateUsing(fn (Laporan $record): ?string => self::getPhotoPath($record->fotoLaporan->first()?->foto_path))
+                        ->getStateUsing(fn(Laporan $record): ?string => self::getPhotoPath($record->fotoLaporan->first()?->foto_path))
                         ->disk(config('filesystems.default'))
-                        ->visibility(fn (?string $state): string => filled($state)
-                            ? Storage::disk(config('filesystems.default'))->getVisibility($state)
-                            : 'public')
-                        ->alt(fn (Laporan $record): string => 'Foto laporan: '.$record->judul_laporan)
-                        ->imageHeight(180)
+                        ->alt(fn(Laporan $record): string => 'Foto laporan: ' . $record->judul_laporan)
+                        ->imageHeight(160)
+                        ->extraImgAttributes([
+                            'style' => 'border-radius: 12px; object-fit: cover; width: 100%; margin-bottom: 0.5rem;',
+                        ])
                         ->placeholder('Belum ada foto'),
                     Stack::make([
                         TableGrid::make([
@@ -281,8 +280,8 @@ class LaporanWargaResource extends Resource
                             TextColumn::make('status_laporan')
                                 ->label('Status')
                                 ->badge()
-                                ->formatStateUsing(fn (?string $state): string => self::formatStatus($state))
-                                ->color(fn (?string $state): string => self::statusColor($state)),
+                                ->formatStateUsing(fn(?string $state): string => self::formatStatus($state))
+                                ->color(fn(?string $state): string => self::statusColor($state)),
                         ]),
                         TextColumn::make('judul_laporan')
                             ->label('')
@@ -342,7 +341,7 @@ class LaporanWargaResource extends Resource
                         'komentar' => 'Paling banyak dikomentari',
                     ])
                     ->default('terbaru')
-                    ->query(fn (Builder $query): Builder => $query),
+                    ->query(fn(Builder $query): Builder => $query),
             ])
             ->modifyQueryUsing(function (Builder $query, ManageLaporanWargas $livewire): Builder {
                 if (($livewire->getTableFilterState('urutan')['value'] ?? null) === 'komentar') {
@@ -360,7 +359,7 @@ class LaporanWargaResource extends Resource
                 'md' => 2,
                 'lg' => 3,
             ])
-            ->recordUrl(fn (Laporan $record): string => self::getUrl('view', [
+            ->recordUrl(fn(Laporan $record): string => self::getUrl('view', [
                 'record' => $record,
             ], panel: 'masyarakat'))
             ->paginated([12])

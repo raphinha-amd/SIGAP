@@ -65,8 +65,10 @@ class LaporanWargaDisplayTest extends TestCase
         $this->assertTrue(Storage::disk($diskName)->exists($photoPath));
         $this->bootPanelAsMasyarakat($viewer);
 
-        Livewire::test(ManageLaporanWargas::class)
-            ->assertSee(Storage::disk($diskName)->url($photoPath), false);
+        $html = Livewire::test(ManageLaporanWargas::class)->html();
+
+        $this->assertStringContainsString('foto-laporan.jpg?expiration=', $html);
+        $this->assertStringNotContainsString(Storage::disk($diskName)->url($photoPath), $html);
     }
 
     public function test_category_and_status_filters_and_popular_sort_work_together(): void
