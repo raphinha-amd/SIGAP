@@ -12,6 +12,7 @@ SIGAP (Sistem Informasi Gerak Aspirasi dan Pelaporan Masyarakat) merupakan aplik
 - **Tailwind CSS** – Styling Framework
 - **Vite** – Frontend Build Tool
 - **Maatwebsite Excel** – Export dan Import Data
+- node js terbaru (wajib npm install dan npm run build agar tidak lemot)
 
 ## ✨ Fitur Aplikasi
 
