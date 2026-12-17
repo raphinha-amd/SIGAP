@@ -13,6 +13,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
@@ -163,6 +164,14 @@ class KelolaLaporan extends Page implements HasTable
                             ->columnSpanFull(),
                     ])
                     ->collapsible(),
+
+                Section::make('Komentar')
+                    ->schema([
+                        ViewEntry::make('id')
+                            ->hiddenLabel()
+                            ->view('filament.shared.entries.laporan-comments')
+                            ->columnSpanFull(),
+                    ]),
 
             ]);
     }

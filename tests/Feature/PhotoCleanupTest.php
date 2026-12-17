@@ -63,16 +63,22 @@ class PhotoCleanupTest extends TestCase
         $fotoTindakLanjut = $tindakLanjut->fotoTindakLanjut()->create([
             'foto_path' => 'tindak-lanjut/dihapus.jpg',
         ]);
+        $directFotoTindakLanjut = $tindakLanjut->fotoTindakLanjut()->create([
+            'foto_path' => 'tindak-lanjut/dihapus-langsung.jpg',
+        ]);
         Storage::disk($disk)->put($fotoLaporan->foto_path, 'laporan');
         Storage::disk($disk)->put($fotoTindakLanjut->foto_path, 'tindak lanjut');
+        Storage::disk($disk)->put($directFotoTindakLanjut->foto_path, 'tindak lanjut');
 
-        DB::transaction(function () use ($fotoLaporan, $tindakLanjut): void {
+        DB::transaction(function () use ($fotoLaporan, $directFotoTindakLanjut, $tindakLanjut): void {
             $fotoLaporan->delete();
+            $directFotoTindakLanjut->delete();
             $tindakLanjut->delete();
         });
 
         Storage::disk($disk)->assertMissing('laporan/dihapus.jpg');
         Storage::disk($disk)->assertMissing('tindak-lanjut/dihapus.jpg');
+        Storage::disk($disk)->assertMissing('tindak-lanjut/dihapus-langsung.jpg');
     }
 
     public function test_replacing_a_photo_removes_the_previous_file(): void

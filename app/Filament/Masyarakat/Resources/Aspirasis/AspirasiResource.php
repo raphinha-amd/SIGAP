@@ -21,6 +21,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 class AspirasiResource extends Resource
 {
@@ -46,6 +47,7 @@ class AspirasiResource extends Resource
                 Textarea::make('isi_aspirasi')
                     ->required()
                     ->maxLength(5000)
+                    ->helperText('Aspirasi hanya dapat diubah atau dihapus dalam 1 jam setelah dikirim.')
                     ->columnSpanFull(),
             ]);
     }
@@ -130,12 +132,27 @@ class AspirasiResource extends Resource
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make()
+                    ->authorize('update')
                     ->mutateDataUsing(function (array $data): array {
                         unset($data['user_id']);
 
                         return $data;
+                    })
+                    ->using(function (array $data, Aspirasi $record): void {
+                        $record->refresh();
+                        Gate::authorize('update', $record);
+
+                        unset($data['user_id']);
+                        $record->update($data);
                     }),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->authorize('delete')
+                    ->using(function (Aspirasi $record): ?bool {
+                        $record->refresh();
+                        Gate::authorize('delete', $record);
+
+                        return $record->delete();
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

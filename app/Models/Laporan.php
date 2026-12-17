@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\DeleteStoredPhotos;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Guarded(['id'])]
 class Laporan extends Model
@@ -49,5 +50,10 @@ class Laporan extends Model
     public function kategoriLaporan()
     {
         return $this->belongsTo(KategoriLaporan::class, 'kategori_laporan_id');
+    }
+
+    public function komentarLaporan(): HasMany
+    {
+        return $this->hasMany(KomentarLaporan::class, 'laporan_id');
     }
 }

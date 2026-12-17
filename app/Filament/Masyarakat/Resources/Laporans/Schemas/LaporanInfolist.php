@@ -5,6 +5,7 @@ namespace App\Filament\Masyarakat\Resources\Laporans\Schemas;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -207,6 +208,15 @@ class LaporanInfolist
                             ->columns(1),
                     ])
                     ->collapsible()
+                    ->columnSpanFull(),
+
+                Section::make('Komentar')
+                    ->schema([
+                        ViewEntry::make('id')
+                            ->hiddenLabel()
+                            ->view('filament.shared.entries.laporan-comments')
+                            ->columnSpanFull(),
+                    ])
                     ->columnSpanFull(),
 
             ])

@@ -14,7 +14,15 @@ class AspirasiPolicy
 
     public function view(User $user, Aspirasi $aspirasi): bool
     {
-        return $this->isStaff($user) || $this->owns($user, $aspirasi);
+        if ($this->isStaff($user)) {
+            return true;
+        }
+
+        if ($user->role !== 'masyarakat') {
+            return false;
+        }
+
+        return $this->owns($user, $aspirasi);
     }
 
     public function create(User $user): bool
@@ -24,7 +32,17 @@ class AspirasiPolicy
 
     public function update(User $user, Aspirasi $aspirasi): bool
     {
-        return $this->isStaff($user) || $this->owns($user, $aspirasi);
+        if ($this->isStaff($user)) {
+            return true;
+        }
+
+        if ($user->role !== 'masyarakat') {
+            return false;
+        }
+
+        return $this->owns($user, $aspirasi)
+            && $aspirasi->created_at !== null
+            && now()->lt($aspirasi->created_at->copy()->addMinutes(Aspirasi::EDIT_DELETE_WINDOW_MINUTES));
     }
 
     public function delete(User $user, Aspirasi $aspirasi): bool

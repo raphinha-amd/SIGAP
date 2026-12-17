@@ -19,7 +19,7 @@ class LaporanForm
 
                 // 1. INFORMASI LAPORAN
                 Section::make('Informasi Laporan')
-                    ->description('Sampaikan informasi laporan atau aspirasi yang ingin Anda ajukan kepada pemerintah desa.')
+                    ->description('Sampaikan laporan kepada pemerintah desa. Isi dan foto laporan ini dapat dilihat oleh warga lain.')
                     ->icon('heroicon-o-clipboard-document-list')
                     ->iconColor('primary')
                     ->schema([

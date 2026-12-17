@@ -37,6 +37,13 @@ class MasyarakatResourceAuthorizationTest extends TestCase
 
         $this->get(LaporanResource::getUrl('edit', ['record' => $laporan->getKey()], panel: 'masyarakat'))
             ->assertNotFound();
+
+        $this->assertFalse(
+            LaporanResource::getEloquentQuery()
+                ->whereKey($laporan->getKey())
+                ->exists(),
+        );
+        $this->assertFalse(Gate::forUser($otherUser)->allows('delete', $laporan));
     }
 
     public function test_masyarakat_cannot_edit_a_report_that_has_been_processed(): void
@@ -59,6 +66,8 @@ class MasyarakatResourceAuthorizationTest extends TestCase
         $waitingReport = $this->createLaporan($citizen);
         $processedReport = $this->createLaporan($citizen, 'proses');
         $otherReport = $this->createLaporan($otherCitizen);
+        $ownedRejectedReport = $this->createLaporan($citizen, 'tolak');
+        $otherRejectedReport = $this->createLaporan($otherCitizen, 'tolak');
         $ownedAspirasi = Aspirasi::query()->create([
             'user_id' => $citizen->getKey(),
             'judul_aspirasi' => 'Aspirasi sendiri',
@@ -75,7 +84,10 @@ class MasyarakatResourceAuthorizationTest extends TestCase
         $this->assertTrue(Gate::forUser($citizen)->allows('view', $waitingReport));
         $this->assertTrue(Gate::forUser($citizen)->allows('update', $waitingReport));
         $this->assertTrue(Gate::forUser($citizen)->allows('delete', $waitingReport));
-        $this->assertFalse(Gate::forUser($citizen)->allows('view', $otherReport));
+        $this->assertTrue(Gate::forUser($citizen)->allows('view', $otherReport));
+        $this->assertTrue(Gate::forUser($citizen)->allows('view', $ownedRejectedReport));
+        $this->assertFalse(Gate::forUser($citizen)->allows('view', $otherRejectedReport));
+        $this->assertFalse(Gate::forUser($citizen)->allows('delete', $otherReport));
         $this->assertFalse(Gate::forUser($citizen)->allows('update', $processedReport));
         $this->assertFalse(Gate::forUser($citizen)->allows('delete', $processedReport));
         $this->assertTrue(Gate::forUser($citizen)->allows('deleteAny', Laporan::class));
@@ -214,6 +226,48 @@ class MasyarakatResourceAuthorizationTest extends TestCase
 
         $this->assertTrue(Gate::forUser($petugas)->allows('view', $laporan));
         $this->assertTrue(Gate::forUser($petugas)->allows('update', $laporan));
+    }
+
+    public function test_open_report_edit_denies_save_if_status_changes_before_submission(): void
+    {
+        $owner = $this->createUser('Pelapor');
+        $laporan = $this->createLaporan($owner);
+
+        Filament::setCurrentPanel('masyarakat');
+        Filament::bootCurrentPanel();
+        $this->actingAs($owner);
+
+        $editPage = Livewire::test(EditLaporan::class, ['record' => $laporan->getKey()]);
+
+        $laporan->update(['status_laporan' => 'proses']);
+
+        $editPage
+            ->set('data.judul_laporan', 'Judul yang diubah')
+            ->call('save')
+            ->assertStatus(403);
+
+        $this->assertSame('Jalan rusak', $laporan->refresh()->judul_laporan);
+    }
+
+    public function test_open_report_delete_denies_action_if_status_changes_before_confirmation(): void
+    {
+        $owner = $this->createUser('Pelapor');
+        $laporan = $this->createLaporan($owner);
+
+        Filament::setCurrentPanel('masyarakat');
+        Filament::bootCurrentPanel();
+        $this->actingAs($owner);
+
+        $deleteAction = Livewire::test(EditLaporan::class, ['record' => $laporan->getKey()])
+            ->mountAction('delete');
+
+        $laporan->update(['status_laporan' => 'proses']);
+
+        $deleteAction
+            ->callMountedAction()
+            ->assertStatus(403);
+
+        $this->assertModelExists($laporan);
     }
 
     private function createUser(

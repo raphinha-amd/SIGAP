@@ -8,6 +8,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -86,5 +87,10 @@ class User extends Authenticatable implements FilamentUser
     public function balasanAspirasi()
     {
         return $this->hasMany(BalasanAspirasi::class, 'user_id');
+    }
+
+    public function komentarLaporan(): HasMany
+    {
+        return $this->hasMany(KomentarLaporan::class, 'user_id');
     }
 }

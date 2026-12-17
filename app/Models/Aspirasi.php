@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 #[Guarded(['id'])]
 class Aspirasi extends Model
 {
+    public const EDIT_DELETE_WINDOW_MINUTES = 60;
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');

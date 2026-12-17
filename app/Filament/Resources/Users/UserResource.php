@@ -158,7 +158,7 @@ class UserResource extends Resource
                 EditAction::make(),
                 DeleteAction::make()
                     ->failureNotificationTitle('Pengguna tidak dapat dihapus')
-                    ->failureNotificationBody('Akun masih digunakan oleh tindak lanjut atau balasan aspirasi. Hapus atau alihkan data terkait terlebih dahulu.')
+                    ->failureNotificationBody('Akun masih digunakan oleh tindak lanjut, balasan aspirasi, atau komentar laporan. Hapus atau alihkan data terkait terlebih dahulu.')
                     ->using(function (User $record): ?bool {
                         try {
                             return DB::transaction(fn (): ?bool => $record->delete());
@@ -172,7 +172,7 @@ class UserResource extends Resource
                     static::exportSelectedAction(),
                     DeleteBulkAction::make()
                         ->failureNotificationTitle('Sebagian pengguna tidak dapat dihapus')
-                        ->failureNotificationBody('Akun yang masih digunakan oleh tindak lanjut atau balasan aspirasi tidak dihapus. Hapus atau alihkan data terkait terlebih dahulu.'),
+                        ->failureNotificationBody('Akun yang masih digunakan oleh tindak lanjut, balasan aspirasi, atau komentar laporan tidak dihapus. Hapus atau alihkan data terkait terlebih dahulu.'),
                 ]),
             ]);
     }

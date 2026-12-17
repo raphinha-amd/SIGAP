@@ -14,7 +14,15 @@ class LaporanPolicy
 
     public function view(User $user, Laporan $laporan): bool
     {
-        return $this->isStaff($user) || $this->owns($user, $laporan);
+        if ($this->isStaff($user)) {
+            return true;
+        }
+
+        if ($user->role !== 'masyarakat') {
+            return false;
+        }
+
+        return $this->owns($user, $laporan) || $laporan->status_laporan !== 'tolak';
     }
 
     public function create(User $user): bool
@@ -24,8 +32,15 @@ class LaporanPolicy
 
     public function update(User $user, Laporan $laporan): bool
     {
-        return $this->isStaff($user)
-            || ($this->owns($user, $laporan) && $laporan->status_laporan === 'menunggu');
+        if ($this->isStaff($user)) {
+            return true;
+        }
+
+        if ($user->role !== 'masyarakat') {
+            return false;
+        }
+
+        return $this->owns($user, $laporan) && $laporan->status_laporan === 'menunggu';
     }
 
     public function delete(User $user, Laporan $laporan): bool

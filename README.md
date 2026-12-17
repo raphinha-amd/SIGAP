@@ -6,7 +6,7 @@ SIGAP (Sistem Informasi Gerak Aspirasi dan Pelaporan Masyarakat) merupakan aplik
 
 - **Laravel** – Backend Framework
 - **Filament 5** – Admin Panel Framework
-- **PHP 8.3+** – Bahasa Pemrograman
+- **PHP 8.4.1+** – Bahasa Pemrograman
 - **MySQL** – Database Management System
 - **Livewire** – Dynamic UI Components
 - **Tailwind CSS** – Styling Framework
@@ -47,7 +47,7 @@ SIGAP memiliki tiga hak akses utama dengan fungsi yang berbeda:
 
 Sebelum menjalankan aplikasi, pastikan perangkat sudah memiliki:
 
-- PHP 8.3 atau lebih baru.
+- PHP 8.4.1 atau lebih baru.
 - Composer.
 - MySQL atau MariaDB.
 - Node.js dan NPM.

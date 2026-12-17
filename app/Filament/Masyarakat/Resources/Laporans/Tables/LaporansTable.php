@@ -2,12 +2,15 @@
 
 namespace App\Filament\Masyarakat\Resources\Laporans\Tables;
 
+use App\Models\Laporan;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Gate;
 
 class LaporansTable
 {
@@ -59,7 +62,23 @@ class LaporansTable
             ])
             ->recordActions([
                 ViewAction::make(),
-                EditAction::make(),
+                EditAction::make()
+                    ->authorize('update')
+                    ->using(function (array $data, Laporan $record): void {
+                        $record->refresh();
+                        Gate::authorize('update', $record);
+
+                        unset($data['user_id']);
+                        $record->update($data);
+                    }),
+                DeleteAction::make()
+                    ->authorize('delete')
+                    ->using(function (Laporan $record): ?bool {
+                        $record->refresh();
+                        Gate::authorize('delete', $record);
+
+                        return $record->delete();
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
