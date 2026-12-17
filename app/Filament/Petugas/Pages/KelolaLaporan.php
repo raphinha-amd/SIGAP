@@ -4,22 +4,27 @@ namespace App\Filament\Petugas\Pages;
 
 use App\Models\Laporan;
 use App\Models\TindakLanjut;
+use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
-use Illuminate\Support\Facades\Auth;
-use Filament\Actions\Action;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
-use Filament\Notifications\Notification;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class KelolaLaporan extends Page implements HasTable
 {
@@ -32,6 +37,7 @@ class KelolaLaporan extends Page implements HasTable
     protected static ?string $slug = 'manage-laporan/{record}/kelola';
 
     protected static bool $shouldRegisterNavigation = false;
+
     public int|string $recordId;
 
     public function mount(int|string $record): void
@@ -84,7 +90,7 @@ class KelolaLaporan extends Page implements HasTable
                                 TextEntry::make('status_laporan')
                                     ->label('Status Laporan')
                                     ->badge()
-                                    ->formatStateUsing(fn($state) => match ($state) {
+                                    ->formatStateUsing(fn ($state) => match ($state) {
                                         'menunggu' => 'Menunggu Verifikasi',
                                         'verifikasi' => 'Terverifikasi',
                                         'proses' => 'Sedang Diproses',
@@ -92,7 +98,7 @@ class KelolaLaporan extends Page implements HasTable
                                         'selesai' => 'Selesai',
                                         default => $state,
                                     })
-                                    ->color(fn($state) => match ($state) {
+                                    ->color(fn ($state) => match ($state) {
                                         'menunggu' => 'warning',
                                         'verifikasi' => 'info',
                                         'proses' => 'primary',
@@ -188,7 +194,7 @@ class KelolaLaporan extends Page implements HasTable
                         ->rows(4)
                         ->required(),
                 ])
-                ->fillForm(fn(): array => [
+                ->fillForm(fn (): array => [
                     'status_laporan' => $this->getRecord()->status_laporan,
                     'catatan_petugas' => $this->getRecord()->catatan_petugas,
                 ])
@@ -232,7 +238,7 @@ class KelolaLaporan extends Page implements HasTable
                 $this->getRecord()
                     ->tindakLanjut()
                     ->getQuery()
-                    ->with('user')
+                    ->with(['user', 'fotoTindakLanjut'])
             )
 
             ->columns([
@@ -254,13 +260,13 @@ class KelolaLaporan extends Page implements HasTable
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
-                    ->formatStateUsing(fn($state) => match ($state) {
+                    ->formatStateUsing(fn ($state) => match ($state) {
                         'batal' => 'Dibatalkan',
                         'proses' => 'Sedang Diproses',
                         'selesai' => 'Selesai',
                         default => $state,
                     })
-                    ->color(fn($state) => match ($state) {
+                    ->color(fn ($state) => match ($state) {
                         'batal' => 'danger',
                         'proses' => 'warning',
                         'selesai' => 'success',
@@ -285,6 +291,8 @@ class KelolaLaporan extends Page implements HasTable
                             ->required()
                             ->maxLength(65535),
 
+                        $this->fotoTindakLanjutRepeater('foto_paths'),
+
                         Select::make('status')
                             ->label('Status Tindak Lanjut')
                             ->options([
@@ -307,11 +315,17 @@ class KelolaLaporan extends Page implements HasTable
 
                         $record = Laporan::findOrFail($this->recordId);
 
-                        $record->tindakLanjut()->create([
+                        $tindakLanjut = $record->tindakLanjut()->create([
                             'user_id' => Auth::id(),
                             'keterangan' => $data['keterangan'],
                             'status' => $data['status'],
                         ]);
+
+                        foreach ($data['foto_paths'] ?? [] as $fotoData) {
+                            $tindakLanjut->fotoTindakLanjut()->create([
+                                'foto_path' => $fotoData['foto_path'],
+                            ]);
+                        }
 
                         // Jika tindak lanjut pertama dimulai,
                         // ubah status laporan menjadi proses.
@@ -348,6 +362,8 @@ class KelolaLaporan extends Page implements HasTable
                     ->icon('heroicon-o-pencil-square')
                     ->color('gray')
                     ->schema([
+                        $this->fotoTindakLanjutRepeater('fotoTindakLanjut', true),
+
                         Select::make('status')
                             ->label('Status Tindak Lanjut')
                             ->options([
@@ -365,9 +381,15 @@ class KelolaLaporan extends Page implements HasTable
                             ->required()
                             ->maxLength(65535),
                     ])
-                    ->fillForm(fn(TindakLanjut $record): array => [
+                    ->fillForm(fn (TindakLanjut $record): array => [
                         'status' => $record->status,
                         'keterangan' => $record->keterangan,
+                        'fotoTindakLanjut' => $record->fotoTindakLanjut
+                            ->map(fn ($foto): array => [
+                                'id' => $foto->getKey(),
+                                'foto_path' => $foto->foto_path,
+                            ])
+                            ->all(),
                     ])
                     ->modalHeading('Edit Tindak Lanjut')
                     ->modalDescription('Perbaiki status atau keterangan tindak lanjut jika terjadi kesalahan.')
@@ -379,13 +401,94 @@ class KelolaLaporan extends Page implements HasTable
                             'keterangan' => $data['keterangan'],
                         ]);
 
+                        $savedPhotoIds = [];
+                        $deletedPhotoPaths = [];
+
+                        foreach ($data['fotoTindakLanjut'] ?? [] as $fotoData) {
+                            $fotoPath = $fotoData['foto_path'] ?? null;
+                            $fotoId = $fotoData['id'] ?? null;
+
+                            if (filled($fotoId)) {
+                                $foto = $record->fotoTindakLanjut()->findOrFail($fotoId);
+
+                                if (blank($fotoPath)) {
+                                    continue;
+                                }
+
+                                if ($foto->foto_path !== $fotoPath) {
+                                    $deletedPhotoPaths[] = $foto->foto_path;
+                                    $foto->update(['foto_path' => $fotoPath]);
+                                }
+
+                                $savedPhotoIds[] = $foto->getKey();
+
+                                continue;
+                            }
+
+                            if (filled($fotoPath)) {
+                                $foto = $record->fotoTindakLanjut()->create([
+                                    'foto_path' => $fotoPath,
+                                ]);
+
+                                $savedPhotoIds[] = $foto->getKey();
+                            }
+                        }
+
+                        $removedPhotos = $record->fotoTindakLanjut()
+                            ->whereNotIn('id', $savedPhotoIds)
+                            ->get();
+
+                        foreach ($removedPhotos as $foto) {
+                            $deletedPhotoPaths[] = $foto->foto_path;
+                            $foto->delete();
+                        }
+
+                        $photosDeleted = $deletedPhotoPaths === []
+                            || Storage::disk(config('filesystems.default'))
+                                ->delete(array_values(array_unique($deletedPhotoPaths)));
+
                         $this->resetTable();
 
-                        Notification::make()
-                            ->title('Tindak lanjut berhasil diperbarui')
-                            ->success()
-                            ->send();
+                        if ($photosDeleted) {
+                            Notification::make()
+                                ->title('Tindak lanjut berhasil diperbarui')
+                                ->success()
+                                ->send();
+                        } else {
+                            Notification::make()
+                                ->title('Tindak lanjut tersimpan, tetapi sebagian foto lama gagal dihapus.')
+                                ->warning()
+                                ->send();
+                        }
                     }),
+                Action::make('lihatFoto')
+                    ->label('Lihat Foto')
+                    ->icon('heroicon-o-photo')
+                    ->color('info')
+                    ->visible(fn (TindakLanjut $record): bool => $record->fotoTindakLanjut->isNotEmpty())
+                    ->modalHeading('Foto Tindak Lanjut')
+                    ->modalWidth('4xl')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Tutup')
+                    ->action(static fn () => null)
+                    ->modalContent(fn (TindakLanjut $record): View => view(
+                        'filament.petugas.components.tindak-lanjut-photo-carousel',
+                        [
+                            'photos' => $record->fotoTindakLanjut
+                                ->map(function ($foto): array {
+                                    $disk = Storage::disk(config('filesystems.default'));
+                                    $url = $disk->getVisibility($foto->foto_path) === 'private'
+                                        ? $disk->url($foto->foto_path)
+                                        : $disk->temporaryUrl(
+                                            $foto->foto_path,
+                                            now()->addMinutes(config('filament.temporary_file_url_expiry_minutes', 30))->endOfHour(),
+                                        );
+
+                                    return ['url' => $url];
+                                })
+                                ->all(),
+                        ],
+                    )),
                 Action::make('hapusTindakLanjut')
                     ->label('Hapus')
                     ->icon('heroicon-o-trash')
@@ -415,5 +518,41 @@ class KelolaLaporan extends Page implements HasTable
                 'Belum ada aktivitas penanganan untuk laporan ini.'
             )
             ->emptyStateIcon('heroicon-o-clipboard-document-list');
+    }
+
+    private function fotoTindakLanjutRepeater(string $name, bool $includePhotoId = false): Repeater
+    {
+        $schema = [
+            FileUpload::make('foto_path')
+                ->label('Foto')
+                ->image()
+                ->imageEditor()
+                ->imagePreviewHeight('160')
+                ->maxSize(5120)
+                ->acceptedFileTypes([
+                    'image/jpeg',
+                    'image/png',
+                    'image/jpg',
+                    'image/webp',
+                ])
+                ->directory('tindak-lanjut')
+                ->required(),
+        ];
+
+        if ($includePhotoId) {
+            array_unshift($schema, Hidden::make('id'));
+        }
+
+        return Repeater::make($name)
+            ->label('Dokumentasi Foto')
+            ->schema($schema)
+            ->grid(2)
+            ->defaultItems(0)
+            ->maxItems(5)
+            ->addActionLabel('Tambah foto lainnya')
+            ->reorderable(false)
+            ->collapsible(false)
+            ->helperText('Format JPG, JPEG, PNG, atau WEBP. Maksimal 5 MB per foto.')
+            ->columnSpanFull();
     }
 }

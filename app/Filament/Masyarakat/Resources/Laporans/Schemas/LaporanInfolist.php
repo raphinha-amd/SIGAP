@@ -18,7 +18,7 @@ class LaporanInfolist
 
                 // 1. Informasi Utama Laporan
                 Section::make()
-                    ->heading(fn($record) => $record->judul_laporan)
+                    ->heading(fn ($record) => $record->judul_laporan)
                     ->description('Informasi utama dan perkembangan laporan Anda.')
                     ->icon('heroicon-o-clipboard-document-check')
                     ->iconColor('primary')
@@ -32,7 +32,7 @@ class LaporanInfolist
                                 ->label('Status Laporan')
                                 ->badge()
                                 ->size('lg')
-                                ->formatStateUsing(fn($state) => match ($state) {
+                                ->formatStateUsing(fn ($state) => match ($state) {
                                     'menunggu' => 'Menunggu Verifikasi',
                                     'verifikasi' => 'Sedang Diverifikasi',
                                     'proses' => 'Sedang Diproses',
@@ -40,7 +40,7 @@ class LaporanInfolist
                                     'selesai' => 'Selesai',
                                     default => ucfirst($state ?? '-'),
                                 })
-                                ->color(fn($state) => match ($state) {
+                                ->color(fn ($state) => match ($state) {
                                     'menunggu' => 'gray',
                                     'verifikasi' => 'info',
                                     'proses' => 'warning',
@@ -130,7 +130,7 @@ class LaporanInfolist
                             ->label('Tanggapan Petugas')
                             ->prose()
                             ->placeholder('Belum ada catatan atau tanggapan dari petugas.')
-                            ->color(fn($state) => filled($state) ? 'success' : 'gray')
+                            ->color(fn ($state) => filled($state) ? 'success' : 'gray')
                             ->columnSpanFull(),
                     ])
                     ->collapsible()
@@ -154,13 +154,13 @@ class LaporanInfolist
                                     TextEntry::make('status')
                                         ->label('Status Penanganan')
                                         ->badge()
-                                        ->formatStateUsing(fn($state) => match ($state) {
+                                        ->formatStateUsing(fn ($state) => match ($state) {
                                             'proses' => 'Sedang Diproses',
                                             'selesai' => 'Selesai',
                                             'batal' => 'Dibatalkan',
                                             default => ucfirst($state ?? '-'),
                                         })
-                                        ->color(fn($state) => match ($state) {
+                                        ->color(fn ($state) => match ($state) {
                                             'proses' => 'warning',
                                             'selesai' => 'success',
                                             'batal' => 'danger',
@@ -179,6 +179,27 @@ class LaporanInfolist
                                     ->label('Keterangan Tindakan')
                                     ->prose()
                                     ->placeholder('Tidak ada keterangan.')
+                                    ->columnSpanFull(),
+
+                                RepeatableEntry::make('fotoTindakLanjut')
+                                    ->label('Foto Bukti')
+                                    ->schema([
+                                        ImageEntry::make('foto_path')
+                                            ->label('')
+                                            ->imageWidth('100%')
+                                            ->imageHeight(180)
+                                            ->extraImgAttributes([
+                                                'class' => 'w-full cursor-zoom-in rounded-xl border border-gray-200 object-cover shadow-sm transition duration-300 hover:shadow-md dark:border-gray-700',
+                                                'onclick' => "window.open(this.src, '_blank')",
+                                            ]),
+                                    ])
+                                    ->grid([
+                                        'default' => 1,
+                                        'sm' => 2,
+                                        'lg' => 3,
+                                    ])
+                                    ->contained(false)
+                                    ->visible(fn ($record): bool => $record->fotoTindakLanjut->isNotEmpty())
                                     ->columnSpanFull(),
 
                             ])
