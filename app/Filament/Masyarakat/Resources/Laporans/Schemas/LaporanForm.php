@@ -3,14 +3,12 @@
 namespace App\Filament\Masyarakat\Resources\Laporans\Schemas;
 
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\Auth;
 
 class LaporanForm
 {
@@ -25,11 +23,6 @@ class LaporanForm
                     ->icon('heroicon-o-clipboard-document-list')
                     ->iconColor('primary')
                     ->schema([
-
-                        Hidden::make('user_id')
-                            ->default(fn() => Auth::id())
-                            ->required(),
-
                         Select::make('kategori_laporan_id')
                             ->label('Kategori Laporan')
                             ->relationship('kategoriLaporan', 'nama_kategori')
@@ -111,8 +104,7 @@ class LaporanForm
                             ->reorderable(false)
                             ->collapsible()
                             ->itemLabel(
-                                fn(array $state): ?string =>
-                                filled($state['foto_path'] ?? null)
+                                fn (array $state): ?string => filled($state['foto_path'] ?? null)
                                     ? 'Foto Pendukung'
                                     : 'Foto Baru'
                             )

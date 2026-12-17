@@ -402,8 +402,6 @@ class KelolaLaporan extends Page implements HasTable
                         ]);
 
                         $savedPhotoIds = [];
-                        $deletedPhotoPaths = [];
-
                         foreach ($data['fotoTindakLanjut'] ?? [] as $fotoData) {
                             $fotoPath = $fotoData['foto_path'] ?? null;
                             $fotoId = $fotoData['id'] ?? null;
@@ -416,7 +414,6 @@ class KelolaLaporan extends Page implements HasTable
                                 }
 
                                 if ($foto->foto_path !== $fotoPath) {
-                                    $deletedPhotoPaths[] = $foto->foto_path;
                                     $foto->update(['foto_path' => $fotoPath]);
                                 }
 
@@ -439,27 +436,15 @@ class KelolaLaporan extends Page implements HasTable
                             ->get();
 
                         foreach ($removedPhotos as $foto) {
-                            $deletedPhotoPaths[] = $foto->foto_path;
                             $foto->delete();
                         }
 
-                        $photosDeleted = $deletedPhotoPaths === []
-                            || Storage::disk(config('filesystems.default'))
-                                ->delete(array_values(array_unique($deletedPhotoPaths)));
-
                         $this->resetTable();
 
-                        if ($photosDeleted) {
-                            Notification::make()
-                                ->title('Tindak lanjut berhasil diperbarui')
-                                ->success()
-                                ->send();
-                        } else {
-                            Notification::make()
-                                ->title('Tindak lanjut tersimpan, tetapi sebagian foto lama gagal dihapus.')
-                                ->warning()
-                                ->send();
-                        }
+                        Notification::make()
+                            ->title('Tindak lanjut berhasil diperbarui')
+                            ->success()
+                            ->send();
                     }),
                 Action::make('lihatFoto')
                     ->label('Lihat Foto')

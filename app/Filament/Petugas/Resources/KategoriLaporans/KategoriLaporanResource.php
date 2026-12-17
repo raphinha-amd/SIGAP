@@ -15,6 +15,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 class KategoriLaporanResource extends Resource
 {
@@ -46,11 +48,22 @@ class KategoriLaporanResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->failureNotificationTitle('Kategori tidak dapat dihapus')
+                    ->failureNotificationBody('Kategori masih digunakan oleh satu atau lebih laporan.')
+                    ->using(function (KategoriLaporan $record): ?bool {
+                        try {
+                            return DB::transaction(fn (): ?bool => $record->delete());
+                        } catch (QueryException) {
+                            return false;
+                        }
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->failureNotificationTitle('Sebagian kategori tidak dapat dihapus')
+                        ->failureNotificationBody('Kategori yang masih digunakan oleh laporan tidak dihapus. Hapus atau ubah kategori laporan terlebih dahulu.'),
                 ]),
             ]);
     }

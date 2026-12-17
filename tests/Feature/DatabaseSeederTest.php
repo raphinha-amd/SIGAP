@@ -83,4 +83,13 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame(100, Aspirasi::query()->count());
         $this->assertSame(100, BalasanAspirasi::query()->count());
     }
+
+    public function test_seeder_does_not_create_default_accounts_in_production(): void
+    {
+        $this->app['env'] = 'production';
+
+        app(DatabaseSeeder::class)->run();
+
+        $this->assertDatabaseCount('users', 0);
+    }
 }

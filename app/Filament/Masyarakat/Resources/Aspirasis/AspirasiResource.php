@@ -10,18 +10,17 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Auth;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Schemas\Components\Section;
+use Illuminate\Database\Eloquent\Builder;
 
 class AspirasiResource extends Resource
 {
@@ -31,12 +30,16 @@ class AspirasiResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'Aspirasi';
 
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->where('user_id', auth()->id());
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Hidden::make('user_id')
-                    ->default(Auth::id()),
                 TextInput::make('judul_aspirasi')
                     ->required()
                     ->maxLength(255),
@@ -109,7 +112,6 @@ class AspirasiResource extends Resource
     {
         return $table
             ->recordTitleAttribute('Aspirasi')
-            ->modifyQueryUsing(fn($query) => $query->where('user_id', Auth::id()))
             ->columns([
                 TextColumn::make('judul_aspirasi')
                     ->searchable(),
@@ -127,12 +129,21 @@ class AspirasiResource extends Resource
             ])
             ->recordActions([
                 ViewAction::make(),
-                EditAction::make(),
+                EditAction::make()
+                    ->mutateDataUsing(function (array $data): array {
+                        unset($data['user_id']);
+
+                        return $data;
+                    }),
                 DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->authorizeIndividualRecords('delete')
+                        ->failureNotificationTitle('Sebagian aspirasi tidak dapat dihapus')
+                        ->failureNotificationBody('Aspirasi yang bukan milik Anda tidak dihapus.')
+                        ->missingBulkAuthorizationFailureNotificationMessage('Aspirasi yang bukan milik Anda tidak dapat dihapus.'),
                 ]),
             ]);
     }

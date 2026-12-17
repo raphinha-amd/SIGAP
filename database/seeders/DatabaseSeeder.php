@@ -21,6 +21,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->environment('production')) {
+            return;
+        }
+
         $usersByRole = $this->seedUsers();
         $categories = $this->seedCategories();
 

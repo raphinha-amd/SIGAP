@@ -9,6 +9,8 @@ use App\Services\UserImportService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Maatwebsite\Excel\Excel as ExcelType;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class UserImportExportTest extends TestCase
@@ -83,6 +85,51 @@ class UserImportExportTest extends TestCase
         $this->assertStringNotContainsString('password', $csv);
         $this->assertNotEmpty($template);
         $this->assertNotEmpty($user->created_at);
+    }
+
+    public function test_csv_and_xlsx_exports_escape_formula_prefixes(): void
+    {
+        $formulaValues = [
+            '=1+1',
+            '+1+1',
+            '-1+1',
+            '@SUM(1,1)',
+        ];
+
+        foreach ($formulaValues as $index => $value) {
+            User::query()->create([
+                'name' => $value,
+                'email' => "formula{$index}@example.com",
+                'password' => 'password',
+                'role' => 'masyarakat',
+                'nik' => '32720000000001'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+                'no_telp' => '08120000010'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+            ]);
+        }
+
+        $users = User::query()->orderBy('id')->get();
+        $csv = Excel::raw(new UsersExport($users), ExcelType::CSV);
+        $xlsx = Excel::raw(new UsersExport($users), ExcelType::XLSX);
+
+        foreach ($formulaValues as $value) {
+            $this->assertStringContainsString("'".$value, $csv);
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'sigap-export-');
+        file_put_contents($path, $xlsx);
+
+        try {
+            $sheet = IOFactory::load($path)->getActiveSheet();
+
+            foreach ($formulaValues as $index => $value) {
+                $cell = $sheet->getCell('A'.($index + 2));
+
+                $this->assertSame("'".$value, $cell->getValue());
+                $this->assertSame(DataType::TYPE_STRING, $cell->getDataType());
+            }
+        } finally {
+            unlink($path);
+        }
     }
 
     /**

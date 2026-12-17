@@ -28,7 +28,9 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Excel as ExcelType;
 use Maatwebsite\Excel\Facades\Excel;
@@ -65,12 +67,14 @@ class UserResource extends Resource
                             ->placeholder('Masukkan NIK')
                             ->required()
                             ->numeric()
+                            ->unique(ignoreRecord: true)
                             ->maxLength(16),
                         TextInput::make('no_telp')
                             ->label('Nomor telepon')
                             ->placeholder('Contoh: 081234567890')
                             ->tel()
                             ->required()
+                            ->unique(ignoreRecord: true)
                             ->maxLength(20),
                     ]),
                 Section::make('Akses Akun')
@@ -81,6 +85,7 @@ class UserResource extends Resource
                             ->placeholder('nama@contoh.com')
                             ->email()
                             ->required()
+                            ->unique(ignoreRecord: true)
                             ->maxLength(255),
                         Select::make('role')
                             ->label('Peran')
@@ -96,8 +101,8 @@ class UserResource extends Resource
                             ->label('Kata sandi')
                             ->password()
                             ->revealable()
-                            ->required(fn(string $operation): bool => $operation === 'create')
-                            ->dehydrated(fn(?string $state): bool => filled($state))
+                            ->required(fn (string $operation): bool => $operation === 'create')
+                            ->dehydrated(fn (?string $state): bool => filled($state))
                             ->minLength(8)
                             ->maxLength(255)
                             ->helperText('Minimal 8 karakter. Kosongkan saat edit jika tidak ingin mengubahnya.'),
@@ -106,7 +111,7 @@ class UserResource extends Resource
                             ->default(true)
                             ->inline(false),
                         Hidden::make('email_verified_at')
-                            ->default(fn(?User $record): ?string => filled($record) ? $record->email_verified_at : now()),
+                            ->default(fn (?User $record): ?string => filled($record) ? $record->email_verified_at : now()),
                     ]),
             ]);
     }
@@ -127,14 +132,14 @@ class UserResource extends Resource
                 TextColumn::make('no_telp')
                     ->searchable(),
                 TextColumn::make('role')
-                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
                         'admin' => 'Admin',
                         'petugas' => 'Petugas',
                         'masyarakat' => 'Masyarakat',
                         default => $state,
                     })
                     ->badge()
-                    ->color(fn(string $state): string => match ($state) {
+                    ->color(fn (string $state): string => match ($state) {
                         'admin' => 'warning',      // Orange
                         'petugas' => 'info',       // Biru
                         'masyarakat' => 'success', // Hijau
@@ -151,12 +156,23 @@ class UserResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->failureNotificationTitle('Pengguna tidak dapat dihapus')
+                    ->failureNotificationBody('Akun masih digunakan oleh tindak lanjut atau balasan aspirasi. Hapus atau alihkan data terkait terlebih dahulu.')
+                    ->using(function (User $record): ?bool {
+                        try {
+                            return DB::transaction(fn (): ?bool => $record->delete());
+                        } catch (QueryException) {
+                            return false;
+                        }
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     static::exportSelectedAction(),
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->failureNotificationTitle('Sebagian pengguna tidak dapat dihapus')
+                        ->failureNotificationBody('Akun yang masih digunakan oleh tindak lanjut atau balasan aspirasi tidak dihapus. Hapus atau alihkan data terkait terlebih dahulu.'),
                 ]),
             ]);
     }
@@ -249,7 +265,7 @@ class UserResource extends Resource
 
                 if ($result->failed() > 0) {
                     $details = collect($result->errors)
-                        ->map(fn(string $message, int $line): string => "Baris {$line}: {$message}")
+                        ->map(fn (string $message, int $line): string => "Baris {$line}: {$message}")
                         ->implode("\n");
                     $body .= "\n\n{$details}";
                 }
@@ -275,7 +291,7 @@ class UserResource extends Resource
         return Action::make('downloadUserTemplate')
             ->label('Download Template')
             ->icon(Heroicon::OutlinedDocumentArrowDown)
-            ->action(fn() => Excel::download(
+            ->action(fn () => Excel::download(
                 new UserTemplateExport,
                 'template_user_sigap.xlsx',
                 ExcelType::XLSX,

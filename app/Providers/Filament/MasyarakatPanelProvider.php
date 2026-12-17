@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Pages\LoginWithNikOrEmail;
 use App\Filament\Masyarakat\Pages\Auth\EditProfile;
+use App\Filament\Masyarakat\Pages\Auth\Register;
 use App\Filament\Masyarakat\Widgets\StatistikLaporanMasyarakat;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -28,9 +29,10 @@ class MasyarakatPanelProvider extends PanelProvider
             ->id('masyarakat')
             ->path('masyarakat')
             ->login(LoginWithNikOrEmail::class)
+            ->registration(Register::class)
             ->favicon(asset('asset/favicon.png'))
             ->globalSearch(false)
-            ->profile()
+            ->profile(EditProfile::class)
             ->colors([
                 'primary' => Color::Blue,
             ])

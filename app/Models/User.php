@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\DeleteStoredPhotos;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
@@ -16,6 +17,32 @@ class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user): void {
+            $user->load([
+                'laporan.fotoLaporan',
+                'laporan.tindakLanjut.fotoTindakLanjut',
+            ]);
+        });
+
+        static::deleted(function (User $user): void {
+            $photoPaths = $user->laporan
+                ->flatMap(function (Laporan $laporan): array {
+                    return $laporan->fotoLaporan
+                        ->pluck('foto_path')
+                        ->merge(
+                            $laporan->tindakLanjut
+                                ->flatMap(fn (TindakLanjut $tindakLanjut) => $tindakLanjut->fotoTindakLanjut->pluck('foto_path')),
+                        )
+                        ->all();
+                })
+                ->all();
+
+            app(DeleteStoredPhotos::class)->afterCommit($photoPaths);
+        });
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -33,7 +60,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return match ($panel->getId()) {
+        return $this->status_akun && match ($panel->getId()) {
             'admin' => $this->role === 'admin',
             'petugas' => $this->role === 'petugas',
             'masyarakat' => $this->role === 'masyarakat',

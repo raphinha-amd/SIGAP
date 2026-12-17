@@ -8,14 +8,12 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Auth;
 
 class LaporansTable
 {
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn($query) => $query->where('user_id', Auth::id()))
             ->columns([
 
                 // Menampilkan Nama Kategori alih-alih kategori_laporan_id (angka)
@@ -38,8 +36,8 @@ class LaporansTable
                 TextColumn::make('status_laporan')
                     ->label('Status')
                     ->badge()
-                    ->formatStateUsing(fn($state) => ucwords($state ?? '-'))
-                    ->color(fn(string $state): string => match ($state) {
+                    ->formatStateUsing(fn ($state) => ucwords($state ?? '-'))
+                    ->color(fn (string $state): string => match ($state) {
                         'menunggu' => 'gray',
                         'verifikasi' => 'info',
                         'proses' => 'warning',
@@ -65,7 +63,11 @@ class LaporansTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->authorizeIndividualRecords('delete')
+                        ->failureNotificationTitle('Sebagian laporan tidak dapat dihapus')
+                        ->failureNotificationBody('Laporan yang sudah diproses atau bukan milik Anda tidak dihapus.')
+                        ->missingBulkAuthorizationFailureNotificationMessage('Laporan yang sudah diproses atau bukan milik Anda tidak dapat dihapus.'),
                 ]),
             ]);
     }

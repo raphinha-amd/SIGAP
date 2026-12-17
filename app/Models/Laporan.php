@@ -2,12 +2,35 @@
 
 namespace App\Models;
 
+use App\Services\DeleteStoredPhotos;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Model;
 
 #[Guarded(['id'])]
 class Laporan extends Model
 {
+    protected static function booted(): void
+    {
+        static::deleting(function (Laporan $laporan): void {
+            $laporan->load([
+                'fotoLaporan',
+                'tindakLanjut.fotoTindakLanjut',
+            ]);
+        });
+
+        static::deleted(function (Laporan $laporan): void {
+            $photoPaths = $laporan->fotoLaporan
+                ->pluck('foto_path')
+                ->merge(
+                    $laporan->tindakLanjut
+                        ->flatMap(fn (TindakLanjut $tindakLanjut) => $tindakLanjut->fotoTindakLanjut->pluck('foto_path')),
+                )
+                ->all();
+
+            app(DeleteStoredPhotos::class)->afterCommit($photoPaths);
+        });
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');

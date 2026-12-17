@@ -28,15 +28,22 @@ class UsersExport implements FromCollection, WithHeadings, WithMapping
     public function map($user): array
     {
         return [
-            $user->name,
-            $user->email,
-            match ($user->role) {
+            $this->escapeSpreadsheetFormula($user->name),
+            $this->escapeSpreadsheetFormula($user->email),
+            $this->escapeSpreadsheetFormula(match ($user->role) {
                 'admin' => 'Admin',
                 'petugas' => 'Petugas',
                 'masyarakat' => 'Masyarakat',
                 default => $user->role,
-            },
+            }),
             $user->created_at?->format('Y-m-d H:i:s'),
         ];
+    }
+
+    private function escapeSpreadsheetFormula(string $value): string
+    {
+        return preg_match('/^[=+\-@]/', $value) === 1
+            ? "'".$value
+            : $value;
     }
 }
