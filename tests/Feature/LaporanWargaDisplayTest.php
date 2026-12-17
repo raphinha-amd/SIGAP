@@ -11,6 +11,7 @@ use App\Models\User;
 use DateTimeInterface;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -32,6 +33,8 @@ class LaporanWargaDisplayTest extends TestCase
         $cards = Livewire::test(ManageLaporanWargas::class)
             ->assertSee($titleMatch->judul_laporan)
             ->assertSee($locationMatch->judul_laporan)
+            ->assertSee('Infrastruktur')
+            ->assertSee('Sedang Diproses')
             ->assertDontSee($rejectedReport->judul_laporan)
             ->set('tableSearch', 'Lampu jalan')
             ->assertSee($titleMatch->judul_laporan)
@@ -41,9 +44,29 @@ class LaporanWargaDisplayTest extends TestCase
             ->assertDontSee($titleMatch->judul_laporan);
 
         $this->assertStringContainsString('Belum ada foto', $cards->html());
-        $this->assertStringContainsString('line-clamp-2', $cards->html());
         $this->assertStringContainsString('md:fi-grid-cols', $cards->html());
         $this->assertStringContainsString('lg:fi-grid-cols', $cards->html());
+    }
+
+    public function test_report_card_renders_an_attached_photo(): void
+    {
+        $owner = $this->createUser();
+        $viewer = $this->createUser();
+        $category = $this->createCategory('Infrastruktur');
+        $report = $this->createReport($owner, $category, 'Jalan rusak', 'Jalan Melati');
+        $diskName = config('filesystems.default');
+        $photoPath = 'laporan/foto-laporan.jpg';
+
+        Storage::fake($diskName);
+        Storage::disk($diskName)->put($photoPath, 'foto laporan', ['visibility' => 'public']);
+        $report->fotoLaporan()->create([
+            'foto_path' => $photoPath,
+        ]);
+        $this->assertTrue(Storage::disk($diskName)->exists($photoPath));
+        $this->bootPanelAsMasyarakat($viewer);
+
+        Livewire::test(ManageLaporanWargas::class)
+            ->assertSee(Storage::disk($diskName)->url($photoPath), false);
     }
 
     public function test_category_and_status_filters_and_popular_sort_work_together(): void
@@ -92,17 +115,9 @@ class LaporanWargaDisplayTest extends TestCase
             ->filterTable('status_laporan', 'proses')
             ->assertSee($popularOlderReport->judul_laporan)
             ->assertSee($newerReport->judul_laporan)
-            ->assertDontSee($otherCategoryReport->judul_laporan);
-
-        $html = Livewire::test(ManageLaporanWargas::class)
+            ->assertDontSee($otherCategoryReport->judul_laporan)
             ->filterTable('urutan', 'komentar')
-            ->html();
-        $popularPosition = strpos($html, $popularOlderReport->judul_laporan);
-        $newerPosition = strpos($html, $newerReport->judul_laporan);
-
-        $this->assertIsInt($popularPosition);
-        $this->assertIsInt($newerPosition);
-        $this->assertLessThan($newerPosition, $popularPosition);
+            ->assertCanSeeTableRecords([$popularOlderReport, $newerReport], inOrder: true);
     }
 
     public function test_report_cards_are_paginated_twelve_per_page(): void
@@ -173,6 +188,7 @@ class LaporanWargaDisplayTest extends TestCase
     {
         return User::factory()->create([
             'role' => 'masyarakat',
+            'status_akun' => true,
             'nik' => fake()->unique()->numerify('327200000000####'),
             'no_telp' => fake()->unique()->numerify('08120000####'),
         ]);

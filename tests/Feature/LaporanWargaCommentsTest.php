@@ -76,7 +76,9 @@ class LaporanWargaCommentsTest extends TestCase
         $report = $this->createReport($owner);
         $this->bootPanelAs('masyarakat', $citizen);
 
-        $comments = Livewire::test(LaporanComments::class, ['laporanId' => $report->getKey()]);
+        $comments = Livewire::test(LaporanComments::class, ['laporanId' => $report->getKey()])
+            ->assertSee('Komentar Laporan')
+            ->assertSee('Belum ada komentar');
 
         $comments
             ->set('isi', '')
@@ -94,7 +96,7 @@ class LaporanWargaCommentsTest extends TestCase
             ->set('isi', '<script>alert(1)</script>')
             ->call('submit')
             ->assertHasNoErrors()
-            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;')
+            ->assertSee('<script>alert(1)</script>')
             ->assertDontSee('<script>', false);
 
         $this->assertDatabaseHas('komentar_laporans', [
@@ -270,6 +272,7 @@ class LaporanWargaCommentsTest extends TestCase
             'nik' => fake()->unique()->numerify('327200000000####'),
             'no_telp' => fake()->unique()->numerify('08120000####'),
             'role' => $role,
+            'status_akun' => true,
         ]);
     }
 
